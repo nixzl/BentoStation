@@ -6,134 +6,183 @@ using System.Collections.Generic;
 [System.Serializable]
 public struct RecipeStep
 {
-    public string expectedFood; 
-    public Sprite resultingPlateSprite; 
+    public string expectedFood;
+    public Sprite resultingPlateSprite;
 }
 
-// NOTICE: We added IPointerClickHandler to the list below!
-public class ItemSlot : MonoBehaviour, IDropHandler, IPointerClickHandler
+public class ItemSlot : MonoBehaviour, IDropHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     [Tooltip("The picture of the plate when it has absolutely nothing on it")]
-    public Sprite emptyPlateSprite; // <--- ADDED: So the plate can reset
+    public Sprite emptyPlateSprite;
 
     [Tooltip("Set up your recipe sequence here!")]
     public List<RecipeStep> recipeSequence = new List<RecipeStep>();
 
-    private int currentStep = 0; 
+    [Header("Drag Settings")]
+    public float dragScale = 1.2f;
+
+    [Tooltip("If checked, you can drag a half-finished plate into the trash to start over.")]
+    public bool allowDraggingPartialDish = true;
+
+    private int currentStep = 0;
     private Image plateImage;
+    private Color originalColor;
+    private GameObject ghostIcon;
+    private Sprite spriteBeforeDrag;
+    private bool isDragging = false;
 
     private void Awake()
     {
         plateImage = GetComponent<Image>();
+        if (plateImage != null)
+        {
+            originalColor = plateImage.color;
+        }
     }
 
+    // --- Helpers for Customer and TrashBin ---
+    public bool IsDishReady()
+    {
+        return recipeSequence.Count > 0 && currentStep >= recipeSequence.Count;
+    }
+
+    public bool HasFoodOnPlate()
+    {
+        return currentStep > 0;
+    }
+
+    public Sprite GetCurrentDishSprite()
+    {
+        if (isDragging && spriteBeforeDrag != null) return spriteBeforeDrag;
+        return plateImage != null ? plateImage.sprite : null;
+    }
+
+    // --- Receiving ingredients from Drag.cs ---
     public void OnDrop(PointerEventData eventData)
     {
-        if (Time.timeScale == 0f) return;
-        if (eventData.pointerDrag != null)
-        {
-            Drag droppedFood = eventData.pointerDrag.GetComponent<Drag>();
-            
-            if (droppedFood != null)
-            {
-                if (currentStep >= recipeSequence.Count)
-                {
-                    Debug.Log("The plate is already finished! Click it to serve it.");
-                    return; 
-                }
+        if (Time.timeScale == 0f || eventData.pointerDrag == null) return;
 
-                if (droppedFood.foodName == recipeSequence[currentStep].expectedFood)
-                {
-                    if (recipeSequence[currentStep].resultingPlateSprite != null)
-                    {
-                        plateImage.sprite = recipeSequence[currentStep].resultingPlateSprite;
-                    }
-                    currentStep++;
-                }
-                else
-                {
-                    Debug.LogWarning("Wrong order! We need " + recipeSequence[currentStep].expectedFood + " next.");
-                }
+        Drag droppedFood = eventData.pointerDrag.GetComponent<Drag>();
+        if (droppedFood == null) return;
+
+        if (IsDishReady())
+        {
+            Debug.Log("The plate is already finished! Drag it to a customer or the trash.");
+            return;
+        }
+
+        if (currentStep < recipeSequence.Count && droppedFood.foodName == recipeSequence[currentStep].expectedFood)
+        {
+            if (recipeSequence[currentStep].resultingPlateSprite != null)
+            {
+                plateImage.sprite = recipeSequence[currentStep].resultingPlateSprite;
             }
+            currentStep++;
         }
-    }
-    // --- NEW CODE: DETECTS MOUSE CLICKS ---
-    public void OnPointerClick(PointerEventData eventData)
-    {
-        if (Time.timeScale == 0f) return;
-        // 1. Check if the plate has finished all its recipe steps
-        if (currentStep >= recipeSequence.Count)
+        else if (currentStep < recipeSequence.Count)
         {
-            ServePlate();
-        }
-        else
-        {
-            Debug.Log("The dish isn't finished yet! You can't serve it.");
+            Debug.LogWarning("Wrong order! We need " + recipeSequence[currentStep].expectedFood + " next.");
         }
     }
 
-    // --- NEW CODE: CLEARS THE PLATE ---
-private void ServePlate()
+    // --- Dragging the dish off the plate ---
+    public void OnBeginDrag(PointerEventData eventData)
     {
-        // 1. Find EVERY customer currently in the restaurant
-        Customer[] allCustomers = FindObjectsOfType<Customer>();
+        if (Time.timeScale == 0f || !HasFoodOnPlate()) return;
 
-        if (allCustomers.Length == 0)
+        if (!allowDraggingPartialDish && !IsDishReady())
         {
-            Debug.Log("There are no customers to serve!");
-            return; 
+            Debug.Log("The dish isn't finished yet!");
+            return;
         }
 
-        Customer oldestCustomer = allCustomers[0];
-        Customer matchingCustomer = null;
+        Canvas parentCanvas = GetComponentInParent<Canvas>();
+        if (parentCanvas == null) return;
 
-        // 2. Look at every single customer...
-        foreach (Customer c in allCustomers)
-        {
-            // Keep track of whoever has the lowest timer (meaning they have been waiting longest)
-            if (c.currentWaitTime < oldestCustomer.currentWaitTime)
-            {
-                oldestCustomer = c;
-            }
+        isDragging = true;
+        spriteBeforeDrag = plateImage.sprite;
 
-            // Did this customer actually order the dish we are holding?
-            if (c.desiredDish == plateImage.sprite)
-            {
-                // If multiple people ordered the same thing, give it to the oldest one!
-                if (matchingCustomer == null || c.currentWaitTime < matchingCustomer.currentWaitTime)
-                {
-                    matchingCustomer = c;
-                }
-            }
-        }
+        ghostIcon = new GameObject("PlateDragGhost");
+        ghostIcon.transform.SetParent(parentCanvas.rootCanvas.transform, false);
+        ghostIcon.transform.SetAsLastSibling();
 
-        // 3. DECIDE WHO GETS THE FOOD:
-        // If someone actually wanted this dish, give it to them. 
-        // If nobody wanted it, throw it at the oldest customer so they take the penalty!
-        Customer customerToServe = (matchingCustomer != null) ? matchingCustomer : oldestCustomer;
+        Image ghostImage = ghostIcon.AddComponent<Image>();
+        ghostImage.sprite = spriteBeforeDrag;
+        ghostImage.rectTransform.sizeDelta = plateImage.rectTransform.sizeDelta;
+        ghostImage.preserveAspect = plateImage.preserveAspect;
+        ghostImage.raycastTarget = false; // Required so Customer/Trash receive OnDrop
 
-        // 4. Serve them!
-        customerToServe.ReceiveFood(plateImage.sprite);
+        ghostIcon.transform.localScale = new Vector3(dragScale, dragScale, dragScale);
+        ghostIcon.transform.position = eventData.position;
 
-        // 5. Reset the plate back to empty
-        currentStep = 0;
+        // Visually lift the food off the plate
         if (emptyPlateSprite != null)
-        {
             plateImage.sprite = emptyPlateSprite;
+        else
+            plateImage.color = new Color(originalColor.r, originalColor.g, originalColor.b, 0.5f);
+    }
+
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (ghostIcon != null)
+        {
+            ghostIcon.transform.position = eventData.position;
         }
     }
-    // --- NEW CODE: CLEARS THE PLATE ---
+
+    public void OnEndDrag(PointerEventData eventData)
+    {
+        if (ghostIcon != null)
+        {
+            Destroy(ghostIcon);
+            ghostIcon = null;
+        }
+
+        // Dropped on empty space or invalid target -> put dish back on plate
+        if (isDragging)
+        {
+            RestorePlateVisual();
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (ghostIcon != null)
+        {
+            Destroy(ghostIcon);
+            ghostIcon = null;
+        }
+
+        if (isDragging)
+        {
+            RestorePlateVisual();
+        }
+    }
+
+    private void RestorePlateVisual()
+    {
+        if (plateImage != null)
+        {
+            if (spriteBeforeDrag != null) plateImage.sprite = spriteBeforeDrag;
+            plateImage.color = originalColor;
+        }
+
+        spriteBeforeDrag = null;
+        isDragging = false;
+    }
+
     public void ClearPlate()
     {
-        // 1. Reset the recipe tracker back to zero
         currentStep = 0;
+        spriteBeforeDrag = null;
+        isDragging = false;
 
-        // 2. Change the picture back to a completely empty plate
-        if (emptyPlateSprite != null)
+        if (plateImage != null)
         {
-            plateImage.sprite = emptyPlateSprite;
+            if (emptyPlateSprite != null) plateImage.sprite = emptyPlateSprite;
+            plateImage.color = originalColor;
         }
 
-        Debug.Log("🗑️ Plate thrown in the trash! Ready to start over.");
+        Debug.Log("Plate cleared! Ready to start over.");
     }
 }

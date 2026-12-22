@@ -705,7 +705,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -14.449}
+  m_AnchoredPosition: {x: 0, y: -14.44899}
   m_SizeDelta: {x: 0, y: -86.467}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &89946038
@@ -2935,8 +2935,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f1264356998d8a442a6d288679d247da, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Spawner
+  rushHourManager: {fileID: 841549158}
   customerPrefab: {fileID: 6824500382617418839, guid: 0bbcae3abc4ca384686b15b480f9be66, type: 3}
-  timeBetweenCustomers: 7
+  timeBetweenCustomers: 5
+  rushHourSpawnSpeed: 1
   spawnPoints:
   - {fileID: 2140185812}
   - {fileID: 2095084296}
@@ -2973,7 +2975,7 @@ MonoBehaviour:
   rushHourBonusText: {fileID: 1733525897}
   timeLimit: 60
   timerText: {fileID: 175571175}
-  gameOverPanel: {fileID: 1758356823}
+  gameOverPanel: {fileID: 1302455933}
 --- !u!114 &841549156
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2988,8 +2990,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameOver
   mainMenuSceneName: Main
   NextScene: Game 2
-  settingsPanel: {fileID: 1318830779}
-  decorationsPanel: {fileID: 89946036}
+  settingsPanel: {fileID: 1131564395}
+  decorationsPanel: {fileID: 719700639}
   bgmSlider: {fileID: 1302282888}
   sfxSlider: {fileID: 839036419}
 --- !u!114 &841549157
@@ -3005,9 +3007,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MoneyManager
   currentMoney: 0
-  targetMoney: 15000
+  targetMoney: 100000
   moneyText: {fileID: 2138396209}
   targetMoneyText: {fileID: 1993930407}
+  targetLabelText: {fileID: 1993930407}
+  targetNotAchievedColor: {r: 1, g: 0, b: 0, a: 1}
   customersServed: 0
   customersLeft: 0
   rushHourBonusMoney: 0
@@ -6157,7 +6161,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a555c444a053ce143a8874ed806c0733, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Trash
-  plate: {fileID: 2129083201}
 --- !u!114 &1751710482
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6663,7 +6666,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Rp15000
+  m_Text: Rp150000
 --- !u!222 &1993930408
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -7066,6 +7069,8 @@ MonoBehaviour:
     resultingPlateSprite: {fileID: -1909268238846872576, guid: ad071ea3c360b6e4e992e86c3786a177, type: 3}
   - expectedFood: Sauce
     resultingPlateSprite: {fileID: 4708945720312227554, guid: ad071ea3c360b6e4e992e86c3786a177, type: 3}
+  dragScale: 1.2
+  allowDraggingPartialDish: 1
 --- !u!114 &2129083202
 MonoBehaviour:
   m_ObjectHideFlags: 0

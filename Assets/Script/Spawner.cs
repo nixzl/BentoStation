@@ -2,91 +2,101 @@ using UnityEngine;
 
 public class Spawner : MonoBehaviour
 {
+    [Header("References")]
+    [Tooltip("Optional: drag your RushHourManager here (auto-finds if left empty)")]
+    public RushHourManager rushHourManager;
+
     [Header("Spawning Rules")]
     public GameObject customerPrefab;
-    public float timeBetweenCustomers = 2f; 
-    
+    public float timeBetweenCustomers = 5f;
+    public float rushHourSpawnSpeed = 1f;
+
     private float spawnTimer;
+    private bool wasRushHourActive = false;
 
     [Header("Positioning")]
     [Tooltip("Drag all your spawn points (e.g., Register 1, Register 2) here")]
-    public Transform[] spawnPoints; // <--- Changed to an Array [] so it can hold multiple!
+    public Transform[] spawnPoints;
 
-    // This array remembers exactly who is standing at each spawn point
-    private GameObject[] currentCustomers; 
+    private GameObject[] currentCustomers;
 
     private void Start()
     {
-        spawnTimer = timeBetweenCustomers; 
-        
-        // Tell the script to make exactly enough memory slots for our spawn points
+        if (rushHourManager == null)
+        {
+            rushHourManager = FindFirstObjectByType<RushHourManager>();
+        }
+
+        if (rushHourManager == null)
+        {
+            Debug.LogWarning("Spawner could not find RushHourManager in the scene!");
+        }
+
+        spawnTimer = timeBetweenCustomers;
         currentCustomers = new GameObject[spawnPoints.Length];
     }
 
     private void Update()
     {
+        if (Time.timeScale == 0f || currentCustomers == null || currentCustomers.Length == 0) return;
 
-        if (Time.timeScale ==0f) return;
+        bool isRushHour = rushHourManager != null && rushHourManager.isRushHourActive;
+        float currentSpawnDelay = isRushHour ? rushHourSpawnSpeed : timeBetweenCustomers;
 
-        float currentSpawnSpeed = 5f;
-
-        RushHourManager rushManager = FindObjectOfType<RushHourManager>();
-        if(rushManager !=null && rushManager.isRushHourActive)
+        // Cut the waiting timer immediately when Rush Hour starts (even if counters are full)
+        if (isRushHour && !wasRushHourActive)
         {
-            currentSpawnSpeed =2f;
+            wasRushHourActive = true;
+            spawnTimer = Mathf.Min(spawnTimer, rushHourSpawnSpeed);
+            Debug.Log("Spawner switched to Rush Hour speed (" + rushHourSpawnSpeed + "s)!");
         }
-        
-        spawnTimer -=Time.deltaTime;
-
-        if (spawnTimer <=0)
+        else if (!isRushHour && wasRushHourActive)
         {
-            SpawnCustomer();
-            spawnTimer = currentSpawnSpeed;
+            wasRushHourActive = false;
         }
-        // 1. Check if there is ANY empty spot at the counters
+
+        // Never let spawnTimer sit higher than the active delay
+        if (spawnTimer > currentSpawnDelay)
+        {
+            spawnTimer = currentSpawnDelay;
+        }
+
         bool hasEmptySpot = false;
-        
         for (int i = 0; i < currentCustomers.Length; i++)
         {
             if (currentCustomers[i] == null)
             {
                 hasEmptySpot = true;
-                break; // We found an empty spot, no need to keep searching
+                break;
             }
         }
 
-        // 2. If there is an empty spot, start counting down to spawn someone
-        if (hasEmptySpot)
-        {
-            spawnTimer -= Time.deltaTime;
+        if (!hasEmptySpot) return;
 
-            if (spawnTimer <= 0)
-            {
-                SpawnCustomer();
-                
-                // Reset the timer for the NEXT person
-                spawnTimer = timeBetweenCustomers; 
-            }
+        spawnTimer -= Time.deltaTime;
+
+        if (spawnTimer <= 0f)
+        {
+            SpawnCustomer();
+            spawnTimer = currentSpawnDelay;
         }
     }
 
     private void SpawnCustomer()
     {
-        // Look through our spawn points to find the first one that is empty
         for (int i = 0; i < spawnPoints.Length; i++)
         {
             if (currentCustomers[i] == null)
             {
-                // Spawn the customer and lock them into this specific memory slot
                 currentCustomers[i] = Instantiate(customerPrefab, spawnPoints[i]);
-                
-                // Force UI Fix: Keep them perfectly centered and scaled
                 currentCustomers[i].transform.localPosition = Vector3.zero;
                 currentCustomers[i].transform.localScale = Vector3.one;
 
+                // Keep newly spawned customers behind any uncollected coins on the counter
+                currentCustomers[i].transform.SetAsFirstSibling();
+
                 Debug.Log("A new customer arrived at Spawn Point " + i);
-                
-                return; // Stop the loop so we only spawn ONE customer at a time!
+                return;
             }
         }
     }

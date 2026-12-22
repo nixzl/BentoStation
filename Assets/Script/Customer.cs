@@ -1,28 +1,35 @@
 using UnityEngine;
-using UnityEngine.UI; 
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
-public class Customer : MonoBehaviour
+public class Customer : MonoBehaviour, IDropHandler
 {
     public enum CustomerState
     {
-        Happy,      
-        Impatient,  
-        Angry       
+        Happy,
+        Impatient,
+        Angry
     }
 
     [Header("Customer Needs")]
     public Sprite desiredDish;
-    public float maxWaitTime = 30f; 
+    public float maxWaitTime = 30f;
     public float currentWaitTime;
+
+    [Header("Penalty")]
+    [Tooltip("How many seconds are removed from the patience bar when served the wrong dish")]
+    public float wrongDishPenalty = 5f;
 
     [Header("Rewards")]
     public GameObject coinPrefab;
-    
-    // ==========================================
-    // --- NEW: EXACT SPAWN POINT ---
-    // ==========================================
+
     [Tooltip("Drag an Empty GameObject here to set the exact coin drop spot!")]
-    public Transform coinSpawnPoint; 
+    public Transform coinSpawnPoint;
+
+    [Header("Coin Spread (UI units)")]
+    public float coinSpreadX = 80f;
+    public float coinSpreadY = 15f;
+    public float minCoinDistance = 35f;
 
     [Tooltip("Tip")]
     public int happyTip = 3000;
@@ -30,61 +37,69 @@ public class Customer : MonoBehaviour
     public int angryTip = 500;
 
     [Header("State Visuals")]
-    public Image customerImage; 
-    
+    public Image customerImage;
+
     public Sprite happySprite;
     public Sprite impatientSprite;
     public Sprite angrySprite;
 
     [Header("UI Waiting Bar")]
-    public Image waitBarFill; 
+    public Image waitBarFill;
     public Color happyColor = Color.green;
     public Color impatientColor = Color.yellow;
     public Color angryColor = Color.red;
 
     private CustomerState currentState;
+    private bool hasLeft = false;
 
     private void Start()
     {
         RushHourManager rushManager = FindObjectOfType<RushHourManager>();
-        if(rushManager != null && rushManager.isRushHourActive)
+        if (rushManager != null && rushManager.isRushHourActive)
         {
-            maxWaitTime = 13f; 
+            maxWaitTime = 13f;
         }
 
         currentWaitTime = maxWaitTime;
         ChangeState(CustomerState.Happy);
+        UpdatePatienceUI();
     }
 
     private void Update()
     {
-        if (Time.timeScale == 0f) return;
+        if (Time.timeScale == 0f || hasLeft) return;
 
-        currentWaitTime -= Time.deltaTime;
+        currentWaitTime = Mathf.Max(0f, currentWaitTime - Time.deltaTime);
 
-        if (currentWaitTime <= 0)
+        if (currentWaitTime <= 0f)
         {
-            Debug.Log("Pelanggan kabur!");
-
-            MoneyManager bank  = FindObjectOfType<MoneyManager>();
-            if (bank !=null) bank.customersLeft++;
-            Destroy(gameObject);
+            CustomerLeave();
             return;
         }
 
-        float timePercentage = currentWaitTime / maxWaitTime;
+        UpdatePatienceUI();
+    }
 
-        if (waitBarFill != null)
+    public void OnDrop(PointerEventData eventData)
+    {
+        if (Time.timeScale == 0f || hasLeft || eventData.pointerDrag == null) return;
+
+        ItemSlot plate = eventData.pointerDrag.GetComponent<ItemSlot>();
+        if (plate == null) return;
+
+        if (!plate.IsDishReady())
         {
-            waitBarFill.fillAmount = timePercentage;
-
-            if (currentState == CustomerState.Happy) 
-                waitBarFill.color = happyColor;
-            else if (currentState == CustomerState.Impatient) 
-                waitBarFill.color = impatientColor;
-            else if (currentState == CustomerState.Angry) 
-                waitBarFill.color = angryColor;
+            Debug.Log("The dish isn't finished yet! You can't serve it.");
+            return;
         }
+
+        ReceiveFood(plate.GetCurrentDishSprite());
+        plate.ClearPlate();
+    }
+
+    private void UpdatePatienceUI()
+    {
+        float timePercentage = maxWaitTime > 0f ? Mathf.Clamp01(currentWaitTime / maxWaitTime) : 0f;
 
         if (timePercentage > 0.5f && currentState != CustomerState.Happy)
         {
@@ -98,13 +113,25 @@ public class Customer : MonoBehaviour
         {
             ChangeState(CustomerState.Angry);
         }
+
+        if (waitBarFill != null)
+        {
+            waitBarFill.fillAmount = timePercentage;
+
+            if (currentState == CustomerState.Happy)
+                waitBarFill.color = happyColor;
+            else if (currentState == CustomerState.Impatient)
+                waitBarFill.color = impatientColor;
+            else if (currentState == CustomerState.Angry)
+                waitBarFill.color = angryColor;
+        }
     }
 
     private void ChangeState(CustomerState newState)
     {
         currentState = newState;
 
-       if (customerImage != null)
+        if (customerImage != null)
         {
             switch (currentState)
             {
@@ -121,11 +148,29 @@ public class Customer : MonoBehaviour
         }
     }
 
+    private void CustomerLeave()
+    {
+        if (hasLeft) return;
+        hasLeft = true;
+
+        if (waitBarFill != null) waitBarFill.fillAmount = 0f;
+
+        Debug.Log("Pelanggan kabur!");
+
+        MoneyManager bank = FindObjectOfType<MoneyManager>();
+        if (bank != null) bank.customersLeft++;
+
+        Destroy(gameObject);
+    }
+
     public void ReceiveFood(Sprite servedDish)
     {
+        if (hasLeft) return;
+
         if (servedDish == desiredDish)
         {
             Debug.Log("Makasih Bang!");
+            hasLeft = true;
 
             AudioManager audioManager = FindObjectOfType<AudioManager>();
             if (audioManager != null) audioManager.PlayHappySound();
@@ -133,40 +178,8 @@ public class Customer : MonoBehaviour
             MoneyManager bank = FindObjectOfType<MoneyManager>();
             if (bank != null) bank.customersServed++;
 
-            if (coinPrefab != null)
-            {
-                // ==========================================
-                // --- NEW: SPAWN AT THE EXACT TARGET ---
-                // ==========================================
-                // If you linked a target point, spawn there. Otherwise, spawn on the customer.
-                Vector3 spawnPos = coinSpawnPoint != null ? coinSpawnPoint.position : transform.position;
-
-                GameObject newCoin = Instantiate(coinPrefab, spawnPos, Quaternion.identity, transform.parent);
-
-                Coin coinScript = newCoin.GetComponent<Coin>();
-
-                if (coinScript != null)
-                {
-                    int finalTip = 0;
-
-                    if (currentState == CustomerState.Happy) finalTip = happyTip;
-                    else if (currentState == CustomerState.Impatient) finalTip = impatientTip;
-                    else if (currentState == CustomerState.Angry) finalTip = angryTip;
-
-                    RushHourManager rushManager = FindObjectOfType<RushHourManager>();
-                    if (rushManager != null && rushManager.isRushHourActive)
-                    {
-                        int bonusAmount = 1500; 
-                        finalTip += bonusAmount;
-                        
-                        if (bank != null) bank.rushHourBonusMoney += bonusAmount; 
-                    }
-
-                    coinScript.coinValue = finalTip;
-                }
-            }
-
-            Destroy(gameObject); 
+            SpawnCoin(bank);
+            Destroy(gameObject);
         }
         else
         {
@@ -174,8 +187,88 @@ public class Customer : MonoBehaviour
 
             AudioManager audioManager = FindObjectOfType<AudioManager>();
             if (audioManager != null) audioManager.PlayAngrySound();
-            
-            currentWaitTime -= 5f; 
+
+            currentWaitTime = Mathf.Max(0f, currentWaitTime - wrongDishPenalty);
+            UpdatePatienceUI();
+
+            if (currentWaitTime <= 0f)
+            {
+                CustomerLeave();
+            }
+        }
+    }
+
+    private void SpawnCoin(MoneyManager bank)
+    {
+        if (coinPrefab == null) return;
+
+        Transform coinParent = transform.parent;
+        Coin[] existingCoins = coinParent != null ? coinParent.GetComponentsInChildren<Coin>() : new Coin[0];
+
+        GameObject newCoin = Instantiate(coinPrefab, coinParent);
+        newCoin.transform.localRotation = Quaternion.identity;
+        newCoin.transform.localScale = Vector3.one;
+
+        Vector3 baseWorldPos = coinSpawnPoint != null ? coinSpawnPoint.position : transform.position;
+        newCoin.transform.position = baseWorldPos;
+        Vector3 baseLocalPos = newCoin.transform.localPosition;
+
+        Vector3 chosenLocalPos = baseLocalPos;
+        for (int attempt = 0; attempt < 10; attempt++)
+        {
+            Vector3 candidate = baseLocalPos + new Vector3(
+                Random.Range(-coinSpreadX, coinSpreadX),
+                Random.Range(-coinSpreadY, coinSpreadY),
+                0f
+            );
+
+            bool tooClose = false;
+            foreach (Coin other in existingCoins)
+            {
+                if (other == null) continue;
+                Vector3 otherLocal = coinParent != null
+                    ? coinParent.InverseTransformPoint(other.transform.position)
+                    : other.transform.localPosition;
+
+                if (Vector2.Distance(candidate, otherLocal) < minCoinDistance)
+                {
+                    tooClose = true;
+                    break;
+                }
+            }
+
+            chosenLocalPos = candidate;
+            if (!tooClose) break;
+        }
+
+        newCoin.transform.localPosition = chosenLocalPos;
+
+        // Place coins at the bottom of the parent hierarchy so they render & get clicked in front of customers
+        newCoin.transform.SetAsLastSibling();
+
+        Coin coinScript = newCoin.GetComponentInChildren<Coin>();
+        if (coinScript != null)
+        {
+            int finalTip = 0;
+
+            if (currentState == CustomerState.Happy) finalTip = happyTip;
+            else if (currentState == CustomerState.Impatient) finalTip = impatientTip;
+            else if (currentState == CustomerState.Angry) finalTip = angryTip;
+
+            RushHourManager rushManager = FindObjectOfType<RushHourManager>();
+            if (rushManager != null && rushManager.isRushHourActive)
+            {
+                int bonusAmount = 1500;
+                finalTip += bonusAmount;
+
+                if (bank != null) bank.rushHourBonusMoney += bonusAmount;
+            }
+
+            coinScript.coinValue += finalTip;
+        }
+        else
+        {
+            Debug.LogWarning("coinPrefab has no Coin script attached!");
         }
     }
 }

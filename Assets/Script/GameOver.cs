@@ -93,12 +93,12 @@ public class GameOver : MonoBehaviour
 
     public void OpenDecorations()
     {
-        if (decorationsPanel !=null)
-        {
-            decorationsPanel.SetActive(true);
-            isDecorationsOpen = true;
-            Time.timeScale = 0;
-        }
+        if (isSettingsOpen) CloseSettings();
+        if (isSettingsOpen) CloseSettings();
+        decorationsPanel.SetActive(true);
+        isDecorationsOpen = true;
+        Time.timeScale = 0f;
+
     }
 
     public void CloseDecorations()
@@ -113,13 +113,12 @@ public class GameOver : MonoBehaviour
 
     public void OpenSettings()
     {
-        if (settingsPanel != null)
-        {
-            settingsPanel.SetActive(true);
-            isSettingsOpen = true;
-            Time.timeScale = 0; // Freeze the game
-            Debug.Log("Game Paused.");
-        }
+        if (isDecorationsOpen) CloseDecorations();
+        settingsPanel.SetActive(true);
+        isSettingsOpen = true;
+        Time.timeScale = 0; // Freeze the game
+        Debug.Log("Game Paused.");
+        
     }
 
     public void CloseSettings()

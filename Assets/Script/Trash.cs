@@ -1,28 +1,17 @@
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
-[RequireComponent(typeof(Button))]
-public class Trash : MonoBehaviour
+public class Trash : MonoBehaviour, IDropHandler
 {
-    [Tooltip("Drag the Plate you want to clear into here")]
-    public ItemSlot plate; 
-
-    private void Start()
+    public void OnDrop(PointerEventData eventData)
     {
-        // Automatically hook up the mouse click to the ThrowAway method
-        GetComponent<Button>().onClick.AddListener(ThrowAway);
-    }
+        if (Time.timeScale == 0f || eventData.pointerDrag == null) return;
 
-    private void ThrowAway()
-    {
-        if (plate != null)
+        ItemSlot plate = eventData.pointerDrag.GetComponent<ItemSlot>();
+        if (plate != null && plate.HasFoodOnPlate())
         {
-            // Tell the plate to run its new clear function
             plate.ClearPlate();
-        }
-        else
-        {
-            Debug.LogError("The Trash Can doesn't know which plate to clear!");
+            Debug.Log("Plate thrown in the trash!");
         }
     }
 }
