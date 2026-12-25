@@ -141,7 +141,7 @@ public class Main: MonoBehaviour
     }
 
     public void PlayGame() { SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1); }
-    public void MiniGame() { SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 2); }
+    public void MiniGame() { SceneManager.LoadScene("MiniGame"); }
     public void OpenSettings() { if (settingsPanel != null) settingsPanel.SetActive(true); }
     public void CloseSettings() { if (settingsPanel != null) settingsPanel.SetActive(false); }
     public void OpenRecipe() { if(recipe != null) recipe.SetActive(true); }
