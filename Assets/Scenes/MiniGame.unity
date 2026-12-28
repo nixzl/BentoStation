@@ -1172,7 +1172,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: -10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 6673242952014184487, guid: f19f2ff99c2f4884b9f2c5ce90d5a3ca, type: 3}
+  m_Sprite: {fileID: 8817101535467908921, guid: b9e1869085ce7de44a8fbb1a212792fb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1263,7 +1263,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: -10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 6673242952014184487, guid: f19f2ff99c2f4884b9f2c5ce90d5a3ca, type: 3}
+  m_Sprite: {fileID: 8817101535467908921, guid: b9e1869085ce7de44a8fbb1a212792fb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1554,7 +1554,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: -10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 6673242952014184487, guid: f19f2ff99c2f4884b9f2c5ce90d5a3ca, type: 3}
+  m_Sprite: {fileID: 8817101535467908921, guid: b9e1869085ce7de44a8fbb1a212792fb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -5195,11 +5195,11 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 1
+  m_IsTrigger: 0
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: -0.114}
+  m_Offset: {x: -0.0044898987, y: 0.016212076}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -5209,7 +5209,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.583, y: 0.7752}
+  m_Size: {x: 1.0409868, y: 1.125426}
   m_EdgeRadius: 0
 --- !u!212 &679604207
 SpriteRenderer:
@@ -6106,11 +6106,11 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 1
+  m_IsTrigger: 0
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: -0.114}
+  m_Offset: {x: -0.008980453, y: 0.038662553}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -6120,7 +6120,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.583, y: 0.7752}
+  m_Size: {x: 1.0320042, y: 1.0805252}
   m_EdgeRadius: 0
 --- !u!212 &911331900
 SpriteRenderer:
@@ -6554,7 +6554,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniGameManager
   mainMenuSceneName: Main
-  stageTimeLimit: 60
+  stageTimeLimit: 20
   bonusTimeRemaining: 0
   player: {fileID: 1439207814}
   playerHealth: {fileID: 1439207813}
@@ -7737,7 +7737,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: -10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 6673242952014184487, guid: f19f2ff99c2f4884b9f2c5ce90d5a3ca, type: 3}
+  m_Sprite: {fileID: 8817101535467908921, guid: b9e1869085ce7de44a8fbb1a212792fb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -8616,8 +8616,8 @@ MonoBehaviour:
   coyoteTime: 0.12
   jumpBufferTime: 0.12
   groundTag: Ground
-  groundCheckSizeOffset: {x: -0.12, y: 0.14}
-  groundCheckDepth: 0.08
+  groundCheckSizeOffset: {x: -0.12, y: 0.09}
+  groundCheckDepth: -0.02
 --- !u!4 &1439207815
 Transform:
   m_ObjectHideFlags: 0
@@ -10664,7 +10664,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: -10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 6673242952014184487, guid: f19f2ff99c2f4884b9f2c5ce90d5a3ca, type: 3}
+  m_Sprite: {fileID: 8817101535467908921, guid: b9e1869085ce7de44a8fbb1a212792fb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -11065,11 +11065,11 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 1
+  m_IsTrigger: 0
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: -0.114}
+  m_Offset: {x: -0.008612096, y: 0.027237535}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -11079,7 +11079,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.583, y: 0.7752}
+  m_Size: {x: 0.94470537, y: 1.0576751}
   m_EdgeRadius: 0
 --- !u!212 &1734383118
 SpriteRenderer:
