@@ -637,8 +637,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameOver
   mainMenuSceneName: Main
+  NextScene: 
   settingsPanel: {fileID: 0}
   decorationsPanel: {fileID: 0}
+  bgmSlider: {fileID: 0}
+  sfxSlider: {fileID: 0}
 --- !u!114 &1751067799
 MonoBehaviour:
   m_ObjectHideFlags: 0
