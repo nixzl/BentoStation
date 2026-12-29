@@ -3659,7 +3659,7 @@ Transform:
   m_GameObject: {fileID: 505882588}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 11.5, y: -1.6999999, z: 0}
+  m_LocalPosition: {x: 11.48, y: 0.15, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8627,7 +8627,7 @@ Transform:
   m_GameObject: {fileID: 1439207812}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -7, y: -2.5115, z: 0}
+  m_LocalPosition: {x: -7.24, y: -2.5115, z: 0}
   m_LocalScale: {x: 0.62, y: 0.62, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10058,7 +10058,7 @@ Transform:
   m_GameObject: {fileID: 1634378280}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.2, y: -1.1614999, z: -10}
+  m_LocalPosition: {x: -5.4399996, y: -1.1614999, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11000,7 +11000,7 @@ GameObject:
   - component: {fileID: 1734383116}
   m_Layer: 0
   m_Name: ConeHazard_1
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -13332,7 +13332,7 @@ Transform:
   m_GameObject: {fileID: 2141409161}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.2, y: -1.1614999, z: -10}
+  m_LocalPosition: {x: -5.4399996, y: -1.1614999, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
