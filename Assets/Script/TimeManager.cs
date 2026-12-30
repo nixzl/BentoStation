@@ -4,7 +4,10 @@ using UnityEngine.UI; // Required to change the text on the screen
 public class TimeManager : MonoBehaviour
 {
     [Header ("Game Over UI")]
+    [Tooltip("Displays today's earned money on the end-of-day panel")]
     public UnityEngine.UI.Text finalMoneyText;
+    [Tooltip("Optional: displays total accumulated money across all days on the end-of-day panel")]
+    public Text totalMoneyText;
     
     // --- NEW: STATS TEXT SLOTS (Win/Lose removed) ---
     public Text servedStatsText;
@@ -82,7 +85,12 @@ private void EndGame()
             // 2. THEN UPDATE ALL THE TEXT
             if (finalMoneyText != null)
             {
-                finalMoneyText.text = "Rp " + bank.currentMoney.ToString();
+                finalMoneyText.text = "Rp " + bank.todayMoney.ToString();
+            }
+
+            if (totalMoneyText != null)
+            {
+                totalMoneyText.text = "Rp " + bank.currentMoney.ToString();
             }
 
             if (servedStatsText != null) 

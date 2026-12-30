@@ -54,10 +54,10 @@ public class Customer : MonoBehaviour, IDropHandler
 
     private void Start()
     {
-        RushHourManager rushManager = FindObjectOfType<RushHourManager>();
+        RushHourManager rushManager = FindFirstObjectByType<RushHourManager>();
         if (rushManager != null && rushManager.isRushHourActive)
         {
-            maxWaitTime = 13f;
+            maxWaitTime = rushManager.rushHourCustomerWaitTime;
         }
 
         currentWaitTime = maxWaitTime;
@@ -69,7 +69,14 @@ public class Customer : MonoBehaviour, IDropHandler
     {
         if (Time.timeScale == 0f || hasLeft) return;
 
-        currentWaitTime = Mathf.Max(0f, currentWaitTime - Time.deltaTime);
+        float drainMultiplier = 1f;
+        RushHourManager rushManager = FindFirstObjectByType<RushHourManager>();
+        if (rushManager != null && rushManager.isRushHourActive)
+        {
+            drainMultiplier = Mathf.Max(0.1f, rushManager.rushHourWaitDrainMultiplier);
+        }
+
+        currentWaitTime = Mathf.Max(0f, currentWaitTime - Time.deltaTime * drainMultiplier);
 
         if (currentWaitTime <= 0f)
         {
@@ -255,10 +262,10 @@ public class Customer : MonoBehaviour, IDropHandler
             else if (currentState == CustomerState.Impatient) finalTip = impatientTip;
             else if (currentState == CustomerState.Angry) finalTip = angryTip;
 
-            RushHourManager rushManager = FindObjectOfType<RushHourManager>();
+            RushHourManager rushManager = FindFirstObjectByType<RushHourManager>();
             if (rushManager != null && rushManager.isRushHourActive)
             {
-                int bonusAmount = 1500;
+                int bonusAmount = rushManager.rushHourBonusAmount;
                 finalTip += bonusAmount;
 
                 if (bank != null) bank.rushHourBonusMoney += bonusAmount;

@@ -14,6 +14,15 @@ public class RushHourManager : MonoBehaviour
     public float timeUntilRushHour = 60f; // How many seconds until it triggers?
 
     public float rushHourDuration = 10f;
+
+    [Header("Rush Hour Challenge & Rewards")]
+    [Tooltip("Max patience seconds for customers arriving during Rush Hour")]
+    public float rushHourCustomerWaitTime = 13f;
+    [Tooltip("Multiplier applied to customer patience drain while Rush Hour is active")]
+    public float rushHourWaitDrainMultiplier = 1f;
+    [Tooltip("Bonus tip money awarded for each customer served during Rush Hour")]
+    public int rushHourBonusAmount = 1500;
+
     private float currentTimer = 0f;
     private float activeTimer = 0f; //tracking time
 

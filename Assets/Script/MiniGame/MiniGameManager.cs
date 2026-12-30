@@ -15,14 +15,23 @@ public class MiniGameManager : MonoBehaviour
     public const string BestStarsPrefKey = "MiniGame_BestStars";
     public static MiniGameManager Instance { get; private set; }
 
-    [Header("Scene Navigation")]
+    [Header("Stage & Scene Navigation")]
+    public int stageIndex = 1;
     public string mainMenuSceneName = "Main";
+    public string stageSelectSceneName = "MiniGameSelect";
+    public string nextStageSceneName = "";
 
     [Header("Stage Timer & Star Rules")]
     [Tooltip("Countdown timer in seconds for reaching the customer.")]
     public float stageTimeLimit = 60f;
     [Tooltip("Minimum seconds remaining required for the Time Star (0 = beating the stage timer grants it).")]
     public float bonusTimeRemaining = 0f;
+
+    [Header("Belongings Objective (Stage 3)")]
+    [Tooltip("0 for normal chase stages; >0 requires collecting that many belongings before delivering.")]
+    public int requiredBelongings = 0;
+    public Image[] belongingSlotImages;
+    public Text belongingCountText;
 
     [Header("References")]
     public Player_Mov player;
@@ -63,6 +72,7 @@ public class MiniGameManager : MonoBehaviour
     private GameState currentState = GameState.Playing;
     private float timeRemaining;
     private int lastEarnedStars = 0;
+    private int collectedBelongings = 0;
     private float starAnimTimer = 0f;
     private bool animateStars = false;
     private float startX;
@@ -74,11 +84,44 @@ public class MiniGameManager : MonoBehaviour
     private AudioClip hurtClip;
     private AudioClip loseClip;
     private AudioClip starClip;
+    private AudioClip bounceClip;
+    private AudioClip pickupClip;
     private int starsPoppedSoundCount = 0;
 
     public bool IsPlaying => currentState == GameState.Playing;
     public float TimeRemaining => timeRemaining;
     public int LastEarnedStars => lastEarnedStars;
+    public int CollectedBelongings => collectedBelongings;
+
+    public static int GetBestStarsForStage(int stage)
+    {
+        string key = BestStarsPrefKey + "_" + stage;
+        if (PlayerPrefs.HasKey(key))
+        {
+            return PlayerPrefs.GetInt(key, 0);
+        }
+        if (stage == 1)
+        {
+            return PlayerPrefs.GetInt(BestStarsPrefKey, 0);
+        }
+        return 0;
+    }
+
+    public static int SaveBestStarsForStage(int stage, int earnedStars)
+    {
+        int previousBest = GetBestStarsForStage(stage);
+        int bestStars = Mathf.Max(previousBest, earnedStars);
+        if (bestStars > previousBest)
+        {
+            PlayerPrefs.SetInt(BestStarsPrefKey + "_" + stage, bestStars);
+            if (stage == 1)
+            {
+                PlayerPrefs.SetInt(BestStarsPrefKey, bestStars);
+            }
+            PlayerPrefs.Save();
+        }
+        return bestStars;
+    }
 
     private void Awake()
     {
@@ -105,6 +148,7 @@ public class MiniGameManager : MonoBehaviour
     {
         Time.timeScale = 1f;
         timeRemaining = stageTimeLimit;
+        collectedBelongings = 0;
 
         if (player == null) player = FindFirstObjectByType<Player_Mov>();
         if (playerHealth == null) playerHealth = FindFirstObjectByType<PlayerHealth>();
@@ -127,6 +171,7 @@ public class MiniGameManager : MonoBehaviour
         if (resultPanel != null) resultPanel.SetActive(false);
         if (statusHintText != null) statusHintText.gameObject.SetActive(true);
 
+        UpdateBelongingsUI();
         SetupAudio();
         UpdateTimerUI();
         UpdateProgressUI();
@@ -203,6 +248,44 @@ public class MiniGameManager : MonoBehaviour
         }
     }
 
+    public void CollectBelonging(string itemName, int slotIndex)
+    {
+        collectedBelongings++;
+        PlayPickupSFX();
+
+        if (belongingSlotImages != null && slotIndex >= 0 && slotIndex < belongingSlotImages.Length && belongingSlotImages[slotIndex] != null)
+        {
+            belongingSlotImages[slotIndex].color = Color.white;
+        }
+
+        UpdateBelongingsUI();
+
+        if (requiredBelongings > 0 && collectedBelongings >= requiredBelongings)
+        {
+            ShowTemporaryHint("All " + requiredBelongings + " belongings found! Deliver to the customer!", 3.2f);
+        }
+        else
+        {
+            ShowTemporaryHint("Picked up " + itemName + "! (" + collectedBelongings + "/" + requiredBelongings + ")", 1.8f);
+        }
+    }
+
+    private void UpdateBelongingsUI()
+    {
+        if (belongingCountText != null && requiredBelongings > 0)
+        {
+            belongingCountText.text = collectedBelongings + " / " + requiredBelongings;
+        }
+    }
+
+    public void ShowTemporaryHint(string message, float duration)
+    {
+        if (statusHintText == null) return;
+        statusHintText.text = message;
+        statusHintText.gameObject.SetActive(true);
+        hintTimer = duration;
+    }
+
     private void UpdateTimerUI()
     {
         if (timerText == null) return;
@@ -254,7 +337,7 @@ public class MiniGameManager : MonoBehaviour
 
     public int CalculateStars(int heartsLeft, float remainingTime, out bool beatTime, out bool healthyHearts)
     {
-        // Star 1: Returned the customer's belonging
+        // Star 1: Returned the customer's belonging(s)
         int stars = 1;
 
         // Star 2: Beat the stage timer (or optional par time threshold)
@@ -284,13 +367,7 @@ public class MiniGameManager : MonoBehaviour
         bool healthyHearts;
         lastEarnedStars = CalculateStars(heartsLeft, timeRemaining, out beatTime, out healthyHearts);
 
-        int previousBest = PlayerPrefs.GetInt(BestStarsPrefKey, 0);
-        int bestStars = Mathf.Max(previousBest, lastEarnedStars);
-        if (bestStars > previousBest)
-        {
-            PlayerPrefs.SetInt(BestStarsPrefKey, bestStars);
-            PlayerPrefs.Save();
-        }
+        int bestStars = SaveBestStarsForStage(stageIndex, lastEarnedStars);
 
         if (player != null)
         {
@@ -304,8 +381,11 @@ public class MiniGameManager : MonoBehaviour
 
         int minutes = Mathf.FloorToInt(timeRemaining / 60f);
         int seconds = Mathf.FloorToInt(timeRemaining % 60f);
+        string deliveredLine = requiredBelongings > 0
+            ? string.Format("+ Delivered {0}/{1} Belongings\n", collectedBelongings, requiredBelongings)
+            : "+ Returned Belonging\n";
         string details =
-            "+ Returned Belonging\n" +
+            deliveredLine +
             (beatTime
                 ? string.Format("+ Beat Timer ({0:00}:{1:00} left)\n", minutes, seconds)
                 : string.Format("- Target Time Missed ({0:00}:{1:00} left)\n", minutes, seconds)) +
@@ -313,7 +393,8 @@ public class MiniGameManager : MonoBehaviour
                 ? string.Format("+ Hearts Left: {0}/3", heartsLeft)
                 : "- Only 1 Heart Left (-1 Star)");
 
-        ShowResultPanel("Belonging Returned!", details, bestStars, lastEarnedStars);
+        string title = requiredBelongings > 0 ? "All Belongings Returned!" : "Belonging Returned!";
+        ShowResultPanel(title, details, bestStars, lastEarnedStars);
     }
 
     public void LoseStage(string reason)
@@ -333,11 +414,14 @@ public class MiniGameManager : MonoBehaviour
         }
 
         int heartsLeft = playerHealth != null ? playerHealth.CurrentHearts : 0;
-        int bestStars = PlayerPrefs.GetInt(BestStarsPrefKey, 0);
+        int bestStars = GetBestStarsForStage(stageIndex);
+        string objectiveHint = requiredBelongings > 0
+            ? string.Format("Belongings Found: {0}/{1}", collectedBelongings, requiredBelongings)
+            : "Return the phone before time runs out!";
         string details =
             reason + "\n" +
             string.Format("Hearts Left: {0}/3\n", heartsLeft) +
-            "Return the phone before time runs out!";
+            objectiveHint;
 
         ShowResultPanel(reason, details, bestStars, 0);
     }
@@ -444,6 +528,30 @@ public class MiniGameManager : MonoBehaviour
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
+    public void GoToStageSelect()
+    {
+        PlayButtonSFX();
+        Time.timeScale = 1f;
+        if (!string.IsNullOrEmpty(stageSelectSceneName))
+        {
+            SceneManager.LoadScene(stageSelectSceneName);
+        }
+    }
+
+    public void GoToNextStage()
+    {
+        PlayButtonSFX();
+        Time.timeScale = 1f;
+        if (!string.IsNullOrEmpty(nextStageSceneName))
+        {
+            SceneManager.LoadScene(nextStageSceneName);
+        }
+        else if (!string.IsNullOrEmpty(stageSelectSceneName))
+        {
+            SceneManager.LoadScene(stageSelectSceneName);
+        }
+    }
+
     public void GoToMainMenu()
     {
         PlayButtonSFX();
@@ -473,6 +581,8 @@ public class MiniGameManager : MonoBehaviour
     public void PlayJumpSFX() => PlaySFX(jumpClip);
     public void PlayStompSFX() => PlaySFX(stompClip);
     public void PlayHurtSFX() => PlaySFX(hurtClip);
+    public void PlayBounceSFX() => PlaySFX(bounceClip);
+    public void PlayPickupSFX() => PlaySFX(pickupClip);
 
     private void PlaySFX(AudioClip clip)
     {
@@ -489,6 +599,8 @@ public class MiniGameManager : MonoBehaviour
         hurtClip = CreateSweepClip("HurtSFX", 220f, 75f, 0.24f, 0.32f);
         loseClip = CreateSweepClip("LoseSFX", 300f, 110f, 0.45f, 0.26f);
         starClip = CreateSweepClip("StarSFX", 620f, 940f, 0.15f, 0.22f);
+        bounceClip = CreateSweepClip("BounceSFX", 200f, 760f, 0.18f, 0.26f);
+        pickupClip = CreateSweepClip("PickupSFX", 540f, 1080f, 0.16f, 0.24f);
     }
 
     private static AudioClip CreateSweepClip(string clipName, float startFreq, float endFreq, float duration, float amplitude)

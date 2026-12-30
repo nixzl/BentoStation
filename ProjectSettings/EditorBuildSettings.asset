@@ -20,6 +20,18 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Scenes/Recipe.unity
     guid: a6f410dbb269ac74999ef40d0c610c45
+  - enabled: 1
+    path: Assets/Scenes/Game 3.unity
+    guid: 460e57b568297bd4a84019e22e868867
+  - enabled: 1
+    path: Assets/Scenes/MiniGameSelect.unity
+    guid: a55323a73fd96734bb2a6a9b5228e313
+  - enabled: 1
+    path: Assets/Scenes/MiniGame_Stage2.unity
+    guid: ed0f304c5269f4e4f8a57f7037a4c049
+  - enabled: 1
+    path: Assets/Scenes/MiniGame_Stage3.unity
+    guid: 9e19d8bea6a67a044bc9cb359de6ffef
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

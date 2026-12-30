@@ -11,6 +11,9 @@ public class Player_Mov : MonoBehaviour
 
     [Header("Jumping (Mario Feel)")]
     public float jumpVelocity = 16f;
+    public float airJumpVelocity = 14.5f;
+    [Tooltip("Extra jumps allowed in mid-air (0 = single jump, 1 = double jump).")]
+    public int maxAirJumps = 0;
     public float normalGravityScale = 4f;
     public float fallGravityScale = 6.2f;
     public float maxFallSpeed = 22f;
@@ -35,6 +38,7 @@ public class Player_Mov : MonoBehaviour
 
     private float coyoteTimer = 0f;
     private float jumpBufferTimer = 0f;
+    private int airJumpsRemaining = 0;
     private bool jumpHeld = false;
     private bool jumpCutPending = false;
     private float hurtTimer = 0f;
@@ -46,6 +50,7 @@ public class Player_Mov : MonoBehaviour
 
     public bool IsGrounded => isGrounded;
     public bool IsHurt => hurtTimer > 0f;
+    public int AirJumpsRemaining => airJumpsRemaining;
     public Rigidbody2D Body => rb;
     public BoxCollider2D Collider => boxCollider;
 
@@ -61,6 +66,7 @@ public class Player_Mov : MonoBehaviour
             rb.constraints = RigidbodyConstraints2D.FreezeRotation;
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
         }
+        airJumpsRemaining = maxAirJumps;
     }
 
     private void Update()
@@ -133,6 +139,7 @@ public class Player_Mov : MonoBehaviour
         if (isGrounded)
         {
             coyoteTimer = coyoteTime;
+            airJumpsRemaining = maxAirJumps;
         }
         else if (coyoteTimer > 0f)
         {
@@ -156,18 +163,34 @@ public class Player_Mov : MonoBehaviour
             vel.x = Mathf.MoveTowards(vel.x, targetVx, accel * Time.fixedDeltaTime);
         }
 
-        if (jumpBufferTimer > 0f && coyoteTimer > 0f && hurtTimer <= 0f)
+        if (jumpBufferTimer > 0f && hurtTimer <= 0f)
         {
-            vel.y = jumpVelocity;
-            isGrounded = false;
-            coyoteTimer = 0f;
-            jumpBufferTimer = 0f;
-            jumpCutPending = false;
-
-            MiniGameManager manager = MiniGameManager.Instance;
-            if (manager != null)
+            if (coyoteTimer > 0f)
             {
-                manager.PlayJumpSFX();
+                vel.y = jumpVelocity;
+                isGrounded = false;
+                coyoteTimer = 0f;
+                jumpBufferTimer = 0f;
+                jumpCutPending = false;
+
+                MiniGameManager manager = MiniGameManager.Instance;
+                if (manager != null)
+                {
+                    manager.PlayJumpSFX();
+                }
+            }
+            else if (airJumpsRemaining > 0)
+            {
+                vel.y = airJumpVelocity;
+                airJumpsRemaining--;
+                jumpBufferTimer = 0f;
+                jumpCutPending = false;
+
+                MiniGameManager manager = MiniGameManager.Instance;
+                if (manager != null)
+                {
+                    manager.PlayJumpSFX();
+                }
             }
         }
 
@@ -178,7 +201,6 @@ public class Player_Mov : MonoBehaviour
         }
         else if (!jumpHeld && vel.y > 0f)
         {
-            // Keep jumpCutPending cleared once descending
             jumpCutPending = false;
         }
 
@@ -237,6 +259,8 @@ public class Player_Mov : MonoBehaviour
         coyoteTimer = 0f;
         jumpBufferTimer = 0f;
         jumpCutPending = false;
+        // Restore air jump after stomping an enemy or hitting a spring pad
+        airJumpsRemaining = maxAirJumps;
     }
 
     public void ApplyKnockback(Vector2 velocity, float lockDuration)
@@ -261,6 +285,7 @@ public class Player_Mov : MonoBehaviour
         jumpBufferTimer = 0f;
         coyoteTimer = 0f;
         jumpCutPending = false;
+        airJumpsRemaining = maxAirJumps;
     }
 
     public void SetControlsEnabled(bool enabledState)
